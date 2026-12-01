@@ -72,6 +72,8 @@ export function createApp() {
   app.use('/api/auth/login', limiter(20, 15 * 60_000, { skipSuccessfulRequests: true }))
   // Registro: solo cuentan las cuentas que sí se crean; un formulario con errores no gasta intentos.
   app.use('/api/auth/register', limiter(10, 15 * 60_000, { skipFailedRequests: true }))
+  // Tope total, cuenten o no: el aviso "ya existe una cuenta" no debe servir para probar listas de correos.
+  app.use('/api/auth/register', limiter(40, 15 * 60_000))
   app.use(['/api/auth/google', '/api/auth/apple', '/api/auth/verify-email', '/api/auth/resend-code'], limiter(30, 15 * 60_000))
   // Recuperar la contraseña: pocos pedidos de correo y pocos intentos de código por conexión.
   app.use('/api/auth/forgot-password', limiter(8, 15 * 60_000))

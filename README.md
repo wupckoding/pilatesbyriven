@@ -21,7 +21,7 @@
 ![PWA](https://img.shields.io/badge/PWA-2B221D?style=flat-square&logo=pwa&logoColor=C19C80)
 ![Docker](https://img.shields.io/badge/Docker_·_Caddy-2B221D?style=flat-square&logo=docker&logoColor=C19C80)
 
-![Testes](https://img.shields.io/badge/testes_do_servidor-87_✓-5F7556?style=flat-square)
+![Testes](https://img.shields.io/badge/testes_do_servidor-88_✓-5F7556?style=flat-square)
 ![Interface](https://img.shields.io/badge/testes_de_interface-40_✓-5F7556?style=flat-square)
 ![Simulação](https://img.shields.io/badge/simulação-1000_usuárias-5F7556?style=flat-square)
 
@@ -111,7 +111,7 @@
 
 | Camada | Como | Resultado |
 |---|---|---|
-| **Servidor** | `node:test` contra PostgreSQL real | **87 testes** ✓ |
+| **Servidor** | `node:test` contra PostgreSQL real | **88 testes** ✓ |
 | **Interface** | Playwright em computador (1440 px) e celular (Pixel 7) | **40 cenários** ✓ |
 | **Carga** | 1000 clientas virtuais simultâneas + 3 admins, 17 regras conferidas no banco | ✓ |
 | **Uso real** | Agentes usando o app como clienta nova, clienta com rede ruim e a dona do estúdio | defeitos corrigidos |

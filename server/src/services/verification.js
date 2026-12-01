@@ -18,19 +18,20 @@ const hashCode = (userId, code, purpose = 'verify') => createHash('sha256')
 
 /** Genera un código nuevo (invalida los anteriores del mismo propósito) y lo envía con `mail(code)`. */
 async function issueCode(user, purpose, mail) {
-  const recent = await db.one(
-    `select count(*) as sent, extract(epoch from now() - max(created_at)) as since
-       from email_codes where user_id = $1 and purpose = $2 and created_at > now() - interval '24 hours'`, [user.id, purpose])
-  if (recent.sent > 0 && Number(recent.since) < RESEND_WAIT_S) {
-    const wait = Math.ceil(RESEND_WAIT_S - Number(recent.since))
-    throw new HttpError(429, `Espera ${wait} segundos para pedir otro código`, 'CODE_WAIT', { retryAfter: wait })
-  }
-  if (recent.sent >= MAX_CODES_PER_DAY) {
-    throw new HttpError(429, 'Ya enviamos varios códigos hoy. Inténtalo mañana o escríbenos por WhatsApp', 'CODE_LIMIT')
-  }
-
   const code = String(randomInt(0, 1_000_000)).padStart(6, '0')
+  // Todo en una transacción con la cuenta bloqueada: dos pedidos a la vez no saltan la espera ni el tope.
   const row = await tx(async (t) => {
+    await t.one('select id from users where id = $1 for update', [user.id])
+    const recent = await t.one(
+      `select count(*) as sent, extract(epoch from now() - max(created_at)) as since
+         from email_codes where user_id = $1 and purpose = $2 and created_at > now() - interval '24 hours'`, [user.id, purpose])
+    if (recent.sent > 0 && Number(recent.since) < RESEND_WAIT_S) {
+      const wait = Math.ceil(RESEND_WAIT_S - Number(recent.since))
+      throw new HttpError(429, `Espera ${wait} segundos para pedir otro código`, 'CODE_WAIT', { retryAfter: wait })
+    }
+    if (recent.sent >= MAX_CODES_PER_DAY) {
+      throw new HttpError(429, 'Ya enviamos varios códigos hoy. Inténtalo mañana o escríbenos por WhatsApp', 'CODE_LIMIT')
+    }
     await t.run('update email_codes set consumed_at = now() where user_id = $1 and purpose = $2 and consumed_at is null', [user.id, purpose])
     return t.one(
       `insert into email_codes (user_id, purpose, code_hash, expires_at)

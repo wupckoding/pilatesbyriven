@@ -102,7 +102,11 @@ Requisitos: documento "Requisitos App Pilates by Riven" entregue pela cliente.
   - Só aparece com SMTP configurado; sem ele a tela continua mandando para o WhatsApp.
 - E-mails redesenhados (recuperar senha e confirmar e-mail no cadastro): cabeçalho com o logo, ilustração, código em destaque e rodapé da marca.
 - Painel: botão "Contraseña temporal" na ficha da clienta com conta. Gera uma senha, mostra uma vez e abre o WhatsApp com a mensagem pronta. Funciona sem SMTP.
-- Testes: 87 no servidor, 40 de interface.
+- SMTP ligado em produção (caixa da Hostinger): a recuperação de senha e a confirmação de e-mail no cadastro estão ativas.
+- Endurecimento depois de uma rodada de ataque ao próprio app:
+  - pedidos simultâneos de código para a mesma conta enviam um e-mail só (a espera e o teto diário não se furam em paralelo);
+  - o cadastro tem teto total de tentativas por conexão, para o aviso de "conta já existe" não servir de lista de e-mails.
+- Testes: 88 no servidor, 40 de interface.
 
 ## Pendências
 

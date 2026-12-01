@@ -392,3 +392,12 @@ test('el panel genera una contraseña temporal para una clienta con cuenta', asy
   assert.equal(none.status, 409)
   assert.equal(none.data.code, 'NO_ACCOUNT')
 })
+
+test('olvidé mi contraseña: diez pedidos a la vez envían un solo correo', async () => {
+  const c = await verified()
+  const before = mailsTo(c.form.email)
+  await Promise.all(Array.from({ length: 10 }, () => call('POST', '/api/auth/forgot-password', { body: { email: c.form.email } })))
+  await new Promise((r) => setTimeout(r, 600))
+  assert.equal(mailsTo(c.form.email), before + 1)
+  assert.equal((await db.one(`select count(*) as n from email_codes e join users u on u.id = e.user_id where u.email = $1 and e.purpose = 'reset'`, [c.form.email])).n, 1)
+})
