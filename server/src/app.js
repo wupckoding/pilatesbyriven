@@ -109,6 +109,8 @@ export function createApp() {
         // una versión nueva llegue de inmediato.
         const hashed = file.includes(`${sep}assets${sep}`)
         res.setHeader('Cache-Control', hashed ? 'public, max-age=31536000, immutable' : 'no-cache')
+        // Las imágenes de los correos se abren desde Gmail, Outlook y otros webmails: deben poder cargarse fuera del sitio.
+        if (file.includes(`${sep}mail${sep}`)) res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin')
       },
     }))
     // Un archivo que no existe es un 404, no la página de inicio.
