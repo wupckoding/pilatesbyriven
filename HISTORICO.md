@@ -93,10 +93,21 @@ Requisitos: documento "Requisitos App Pilates by Riven" entregue pela cliente.
 - "Reembolsar" some quando o pagamento já foi reembolsado por inteiro.
 - Testes: 82 no servidor, 40 de interface.
 
+## 01/12/2026
+
+**Recuperar a senha.**
+- "¿Olvidaste tu contraseña?" na tela de entrada: a clienta recebe um código de 6 dígitos por e-mail, escolhe a senha nova e já entra.
+  - O código vale 15 minutos e uma vez só; cinco erros bloqueiam; há espera de 60 s e teto diário de envios.
+  - A resposta é igual exista ou não a conta, e trocar a senha fecha as outras sessões.
+  - Só aparece com SMTP configurado; sem ele a tela continua mandando para o WhatsApp.
+- E-mails redesenhados (recuperar senha e confirmar e-mail no cadastro): cabeçalho com o logo, ilustração, código em destaque e rodapé da marca.
+- Painel: botão "Contraseña temporal" na ficha da clienta com conta. Gera uma senha, mostra uma vez e abre o WhatsApp com a mensagem pronta. Funciona sem SMTP.
+- Testes: 87 no servidor, 40 de interface.
+
 ## Pendências
 
 **Do lado da cliente ou do desenvolvedor:**
-- Configurar SMTP no `/opt/pilates/.env` da VPS (liga a confirmação de e-mail).
+- Configurar SMTP no `/opt/pilates/.env` da VPS (liga a confirmação de e-mail e a recuperação de senha por e-mail).
 - Criar o client ID do Google OAuth (liga a entrada com Google).
 - Guardar uma cópia da `INTAKE_KEY` fora do servidor.
 - Ter backups fora da VPS.

@@ -75,7 +75,7 @@ after(async () => {
 
 test('la configuración pública dice si hay Google y si se confirma el correo', async () => {
   const cfg = ok(await call('GET', '/api/auth/config'))
-  assert.deepEqual(cfg, { googleClientId: process.env.GOOGLE_CLIENT_ID, appleSignIn: true, emailVerification: true })
+  assert.deepEqual(cfg, { googleClientId: process.env.GOOGLE_CLIENT_ID, appleSignIn: true, emailVerification: true, passwordReset: true })
 })
 
 test('una cuenta nueva no tiene ficha ni puede usar la app hasta confirmar el correo', async () => {
@@ -291,4 +291,104 @@ test('cuenta de Google: puede crear una contraseña y eliminar su cuenta sin ten
 test('el personal no necesita confirmar correo', async () => {
   ok(await call('GET', '/api/admin/clients', { token: admin }))
   assert.equal(ok(await call('GET', '/api/auth/me', { token: admin })).user.emailVerified, true)
+})
+
+// ─── Recuperar la contraseña ─────────────────────────────
+const verified = async () => {
+  const c = await register()
+  ok(await call('POST', '/api/auth/verify-email', { token: c.token, body: { code: lastCode(c.form.email) } }))
+  return c
+}
+const mailsTo = (email) => outbox.filter((m) => m.to === email).length
+// El correo de recuperación sale después de responder: se espera a que llegue.
+const forgot = async (email) => {
+  const before = mailsTo(email)
+  ok(await call('POST', '/api/auth/forgot-password', { body: { email } }))
+  for (let i = 0; i < 100 && mailsTo(email) === before; i += 1) await new Promise((r) => setTimeout(r, 20))
+  assert.equal(mailsTo(email), before + 1, 'debía llegar el correo de recuperación')
+  return lastCode(email)
+}
+
+test('olvidé mi contraseña: el código del correo permite elegir una nueva y cierra las otras sesiones', async () => {
+  const c = await verified()
+  const code = await forgot(c.form.email)
+  const mail = outbox.filter((m) => m.to === c.form.email).at(-1)
+  assert.match(mail.subject, /cambiar tu contraseña/)
+  assert.match(mail.html, /Cambia tu contraseña/)
+  assert.match(mail.html, /mail\/lock\.png/)
+
+  const wrong = await call('POST', '/api/auth/reset-password', { body: { email: c.form.email, code: otherCode(code), newPassword: 'nueva-clave-22' } })
+  assert.equal(wrong.status, 400)
+  assert.equal(wrong.data.code, 'CODE_WRONG')
+  const short = await call('POST', '/api/auth/reset-password', { body: { email: c.form.email, code, newPassword: '123' } })
+  assert.equal(short.status, 400)
+
+  const done = ok(await call('POST', '/api/auth/reset-password', { body: { email: c.form.email, code, newPassword: 'nueva-clave-22' } }))
+  assert.ok(done.token)
+  assert.equal(done.user.email, c.form.email)
+  ok(await call('GET', '/api/auth/me', { token: done.token }))
+  assert.equal((await call('GET', '/api/auth/me', { token: c.token })).status, 401, 'la sesión anterior se cierra')
+  assert.equal((await call('POST', '/api/auth/login', { body: { email: c.form.email, password: c.form.password } })).status, 401)
+  ok(await call('POST', '/api/auth/login', { body: { email: c.form.email, password: 'nueva-clave-22' } }))
+  // El código sirve una sola vez.
+  assert.equal((await call('POST', '/api/auth/reset-password', { body: { email: c.form.email, code, newPassword: 'otra-clave-333' } })).status, 400)
+})
+
+test('olvidé mi contraseña: un correo sin cuenta responde igual y no envía nada', async () => {
+  const before = outbox.length
+  const res = ok(await call('POST', '/api/auth/forgot-password', { body: { email: 'nadie@verifica.local' } }))
+  assert.deepEqual(res, { ok: true, minutes: 15 })
+  await new Promise((r) => setTimeout(r, 150))
+  assert.equal(outbox.length, before)
+  const reset = await call('POST', '/api/auth/reset-password', { body: { email: 'nadie@verifica.local', code: '123456', newPassword: 'nueva-clave-22' } })
+  assert.equal(reset.status, 400)
+  assert.equal(reset.data.code, 'CODE_WRONG')
+})
+
+test('olvidé mi contraseña: el código de confirmar el correo no sirve, y cinco fallos bloquean el código', async () => {
+  const c = await register()
+  const verifyCode = lastCode(c.form.email)
+  const code = await forgot(c.form.email)
+  if (verifyCode !== code) {
+    assert.equal((await call('POST', '/api/auth/reset-password', { body: { email: c.form.email, code: verifyCode, newPassword: 'nueva-clave-22' } })).status, 400)
+  }
+  for (let i = 2; i <= 4; i += 1) {
+    assert.equal((await call('POST', '/api/auth/reset-password', { body: { email: c.form.email, code: otherCode(code), newPassword: 'nueva-clave-22' } })).status, 400)
+  }
+  const locked = await call('POST', '/api/auth/reset-password', { body: { email: c.form.email, code: otherCode(code), newPassword: 'nueva-clave-22' } })
+  assert.equal(locked.status, 429)
+  assert.equal((await call('POST', '/api/auth/reset-password', { body: { email: c.form.email, code, newPassword: 'nueva-clave-22' } })).status, 429)
+
+  // Con un código nuevo entra, y como el correo quedó probado, la cuenta se confirma y recibe su ficha.
+  await ageCodes(c.form.email)
+  const fresh = await forgot(c.form.email)
+  const done = ok(await call('POST', '/api/auth/reset-password', { body: { email: c.form.email, code: fresh, newPassword: 'nueva-clave-22' } }))
+  assert.equal(done.user.emailVerified, true)
+  assert.match(done.client.studentCode, /^PR \d{4}$/)
+})
+
+test('olvidé mi contraseña: pedir otro código enseguida no envía un segundo correo', async () => {
+  const c = await verified()
+  await forgot(c.form.email)
+  const before = mailsTo(c.form.email)
+  ok(await call('POST', '/api/auth/forgot-password', { body: { email: c.form.email } }))
+  await new Promise((r) => setTimeout(r, 150))
+  assert.equal(mailsTo(c.form.email), before)
+})
+
+test('el panel genera una contraseña temporal para una clienta con cuenta', async () => {
+  const c = await verified()
+  const row = await clientRow(c.form.email)
+  assert.equal((await call('POST', `/api/admin/clients/${row.id}/temp-password`, { token: c.token })).status, 403)
+  const temp = ok(await call('POST', `/api/admin/clients/${row.id}/temp-password`, { token: admin }))
+  assert.equal(temp.email, c.form.email)
+  assert.match(temp.password, /^[a-z2-9]{10}$/)
+  assert.equal((await call('GET', '/api/auth/me', { token: c.token })).status, 401)
+  assert.equal((await call('POST', '/api/auth/login', { body: { email: c.form.email, password: c.form.password } })).status, 401)
+  ok(await call('POST', '/api/auth/login', { body: { email: c.form.email, password: temp.password } }))
+
+  const manual = ok(await call('POST', '/api/admin/clients', { token: admin, body: { fullName: 'Sin Cuenta', whatsapp: '7000 9001' } }), 201).client
+  const none = await call('POST', `/api/admin/clients/${manual.id}/temp-password`, { token: admin })
+  assert.equal(none.status, 409)
+  assert.equal(none.data.code, 'NO_ACCOUNT')
 })

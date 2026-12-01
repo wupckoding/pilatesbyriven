@@ -42,6 +42,8 @@ export const config = {
     pass: process.env.SMTP_PASS || '',
     from: process.env.MAIL_FROM || (process.env.SMTP_USER ? `Pilates by Riven <${process.env.SMTP_USER}>` : ''),
   },
+  // Dirección pública de la app: de ahí cargan las imágenes de los correos.
+  publicUrl: (process.env.PUBLIC_URL || 'https://app.pilatesbyriven.com').replace(/\/+$/, ''),
   // ID de cliente OAuth de Google (público). Vacío = sin botón de Google.
   googleClientId: process.env.GOOGLE_CLIENT_ID || '',
   // Otros IDs de cliente de Google aceptados (el del app de iPhone), separados por coma.

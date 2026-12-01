@@ -9,8 +9,9 @@ import { formatStudentNumber } from '../lib/time.js'
 import { requireAuth, signToken } from '../auth.js'
 import { config } from '../config.js'
 import {
-  CODE_TTL_MIN, completeSignup, sendVerificationCode, verificationRequired, verifyEmailCode,
+  CODE_TTL_MIN, completeSignup, resetPasswordWithCode, sendResetCode, sendVerificationCode, verificationRequired, verifyEmailCode,
 } from '../services/verification.js'
+import { mailEnabled } from '../lib/mail.js'
 import { verifyGoogleCredential } from '../services/google.js'
 import { appleEnabled, appleRefreshToken, revokeAppleToken, verifyAppleCredential } from '../services/apple.js'
 
@@ -67,8 +68,36 @@ const emailTaken = () => new HttpError(409, 'Ya existe una cuenta con este corre
 
 // Lo que la pantalla de acceso necesita saber antes de iniciar sesión.
 router.get('/config', (_req, res) => {
-  res.json({ googleClientId: config.googleClientId || null, appleSignIn: appleEnabled(), emailVerification: verificationRequired() })
+  res.json({
+    googleClientId: config.googleClientId || null,
+    appleSignIn: appleEnabled(),
+    emailVerification: verificationRequired(),
+    // Recuperar la contraseña necesita correo saliente; sin él, la pantalla manda a WhatsApp.
+    passwordReset: mailEnabled(),
+  })
 })
+
+// Olvidé mi contraseña: responde igual exista o no la cuenta, para no revelar quién tiene cuenta.
+router.post('/forgot-password', h(async (req, res) => {
+  const body = parse(z.object({ email }), req.body)
+  if (!mailEnabled()) throw new HttpError(503, 'Por ahora no podemos enviar correos. Escríbenos por WhatsApp y te ayudamos', 'RESET_UNAVAILABLE')
+  const user = await db.one('select id, email, full_name from users where email = $1 and is_active', [body.email])
+  // El envío va aparte: la respuesta tarda lo mismo con o sin cuenta. La espera entre envíos y el tope diario
+  // se aplican en silencio.
+  if (user) sendResetCode(user).catch((err) => { if (!(err instanceof HttpError)) console.error('forgot-password', err.message) })
+  res.json({ ok: true, minutes: CODE_TTL_MIN })
+}))
+
+router.post('/reset-password', h(async (req, res) => {
+  const body = parse(z.object({
+    email,
+    code: z.string({ required_error: 'Escribe el código' }).trim().regex(/^\d{6}$/, 'El código tiene 6 dígitos'),
+    newPassword: password,
+  }), req.body)
+  const user = await resetPasswordWithCode(body.email, body.code, await hashPassword(body.newPassword))
+  await db.run('update users set last_login_at = now() where id = $1', [user.id])
+  res.json({ token: signToken(user), ...(await sessionPayload(user.id)) })
+}))
 
 router.post('/register', h(async (req, res) => {
   const body = parse(z.object({

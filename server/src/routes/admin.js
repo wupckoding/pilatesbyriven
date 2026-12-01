@@ -1,5 +1,7 @@
 import { Router } from 'express'
 import { z } from 'zod'
+import { randomInt } from 'crypto'
+import { hashPassword } from '../lib/password.js'
 import { db, tx } from '../db.js'
 import { h, parse, HttpError, validBirthDate } from '../lib/http.js'
 import { normalizeWhatsapp } from '../lib/phone.js'
@@ -519,6 +521,23 @@ router.patch('/clients/:id', admin, h(async (req, res) => {
       pick('homeGroupId', body.homeGroupId)])
   await audit(db, req.user.id, 'client.update', 'client', id, { fields: Object.keys(body) })
   res.json({ client: withCode(client) })
+}))
+
+// Una clienta olvidó su contraseña: administración le genera una temporal y se la pasa por WhatsApp.
+// Sin letras ni números que se confunden al leerlos (0/O, 1/l/I).
+const TEMP_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789'
+router.post('/clients/:id/temp-password', admin, h(async (req, res) => {
+  const { id } = parse(z.object({ id: uuid }), req.params)
+  const user = await db.one(
+    `select u.id, u.email from clients c join users u on u.id = c.user_id
+      where c.id = $1 and c.archived_at is null and u.is_active and u.role = 'client'`, [id])
+  if (!user) throw new HttpError(409, 'Esta clienta no tiene cuenta en la app', 'NO_ACCOUNT')
+  const password = Array.from({ length: 10 }, () => TEMP_ALPHABET[randomInt(TEMP_ALPHABET.length)]).join('')
+  // token_version + 1 cierra las sesiones abiertas con la contraseña anterior.
+  await db.run('update users set password_hash = $2, token_version = token_version + 1, updated_at = now() where id = $1',
+    [user.id, await hashPassword(password)])
+  await audit(db, req.user.id, 'client.temp_password', 'client', id)
+  res.json({ email: user.email, password })
 }))
 
 // ─── PERSONAL Y AJUSTES ────────────────────────────────

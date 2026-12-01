@@ -56,6 +56,8 @@ export function AuthProvider({ children }) {
     apple: async (payload, extra = {}) => accept(await api.post('/auth/apple', { ...payload, ...extra })),
     verifyEmail: async (code) => accept(await api.post('/auth/verify-email', { code })),
     resendCode: () => api.post('/auth/resend-code'),
+    // Contraseña olvidada: con el código del correo se elige una nueva y queda la sesión iniciada.
+    resetPassword: async (email, code, newPassword) => accept(await api.post('/auth/reset-password', { email, code, newPassword })),
     // confirmation: { password } o, en cuentas de Google sin contraseña, { confirm: 'ELIMINAR' }
     deleteAccount: async (confirmation) => { await api.delete('/auth/me', confirmation); clear() },
     refresh: async () => accept(await api.get('/auth/me')),

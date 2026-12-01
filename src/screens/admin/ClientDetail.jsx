@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, CalendarX2, Mail, MessageCircle, PackagePlus, Pencil, Phone } from 'lucide-react'
+import { ArrowLeft, CalendarX2, KeyRound, Mail, MessageCircle, PackagePlus, Pencil, Phone } from 'lucide-react'
 import { Credits, PackageRow, PackageSheet, PaymentSheet, SellPackageSheet } from './commerce'
 import { api } from '../../lib/api'
 import { ATTENDANCE, BOOKING_STATUS, CLIENT_STATUS, INTAKE, MODALITY, PACKAGE_STATUS, SOURCE, capitalize, fmtDate, fmtMoney, fmtPhone, fmtTime, todayCR, waLink } from '../../lib/format'
@@ -9,6 +9,7 @@ import { Avatar, Badge, Button, Card, EmptyState, ErrorState, SectionTitle, Skel
 import ClientForm from './ClientForm'
 import SessionSheet from './SessionSheet'
 import IntakeAdmin from './IntakeAdmin'
+import TempPasswordSheet from './TempPasswordSheet'
 
 function BookingLine({ booking, onOpen }) {
   const state = booking.attendance ? ATTENDANCE[booking.attendance] : booking.sessionStatus === 'cancelled'
@@ -46,6 +47,7 @@ export default function ClientDetail() {
   const [openPackage, setOpenPackage] = useState(null)
   const [selling, setSelling] = useState(false)
   const [paying, setPaying] = useState(false)
+  const [tempPassword, setTempPassword] = useState(false)
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['client', id],
     queryFn: () => api.get(`/admin/clients/${id}`),
@@ -85,6 +87,7 @@ export default function ClientDetail() {
           <Button icon={PackagePlus} onClick={() => setSelling(true)}>{current.length ? 'Renovar' : 'Vender paquete'}</Button>
           {client.whatsapp && <Button variant="whatsapp" icon={MessageCircle} href={waLink(client.whatsapp)}>WhatsApp</Button>}
           <Button variant="secondary" icon={Pencil} onClick={() => setEditing(true)}>Editar</Button>
+          {client.hasAccount && !client.archivedAt && <Button variant="secondary" icon={KeyRound} onClick={() => setTempPassword(true)}>Contraseña temporal</Button>}
         </div>
       </header>
 
@@ -182,6 +185,7 @@ export default function ClientDetail() {
         </div>
       </div>
 
+      {tempPassword && <TempPasswordSheet client={client} onClose={() => setTempPassword(false)} />}
       {editing && <ClientForm client={client} onClose={() => setEditing(false)} />}
       <SessionSheet sessionId={openSession} onClose={() => setOpenSession(null)} />
       <PackageSheet packageId={openPackage} onClose={() => setOpenPackage(null)} />

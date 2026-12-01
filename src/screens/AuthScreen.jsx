@@ -1,7 +1,10 @@
 import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Eye, EyeOff } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
+import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
+import ForgotPassword from './ForgotPassword'
 import { Button, Field, Input, Logo, Segmented } from '../ui'
 import Sheet from '../ui/Sheet'
 import GoogleButton from './GoogleButton'
@@ -145,6 +148,8 @@ export default function AuthScreen() {
   const [busy, setBusy] = useState(false)
   const [privacyOpen, setPrivacyOpen] = useState(false)
   const [pending, setPending] = useState(null) // { email, retry(datos) } mientras faltan datos de Google o Apple
+  const [forgot, setForgot] = useState(false)
+  const { data: config } = useQuery({ queryKey: ['auth-config'], queryFn: () => api.get('/auth/config'), staleTime: Infinity, retry: false })
 
   // Entra con Google o Apple; si es la primera vez, pide los datos que faltan y reintenta con ellos.
   const social = (signIn) => async (credential) => {
@@ -186,6 +191,14 @@ export default function AuthScreen() {
       setError(err)
       setBusy(false)
     }
+  }
+
+  if (forgot) {
+    return (
+      <AuthLayout>
+        <ForgotPassword initialEmail={form.email} onBack={() => setForgot(false)} />
+      </AuthLayout>
+    )
   }
 
   if (pending) {
@@ -285,11 +298,19 @@ export default function AuthScreen() {
             ? <NativeSignIn onApple={onApple} onGoogle={onGoogle} onError={setError} />
             : <GoogleButton onCredential={onGoogle} />}
 
-          {!isRegister && (
+          {!isRegister && (config?.passwordReset ? (
+            <button
+              type="button"
+              onClick={() => { setForgot(true); setError(null) }}
+              className="mt-4 inline-flex self-center min-h-[44px] items-center text-sm font-semibold text-clay-deep underline underline-offset-2"
+            >
+              ¿Olvidaste tu contraseña?
+            </button>
+          ) : (
             <p className="mt-6 text-center text-sm text-ink-3">
               ¿Olvidaste tu contraseña? Escríbenos por WhatsApp y te ayudamos.
             </p>
-          )}
+          ))}
 
       <Sheet open={privacyOpen} onClose={() => setPrivacyOpen(false)} title="Aviso de privacidad" size="sm">
         <PrivacyNotice />
