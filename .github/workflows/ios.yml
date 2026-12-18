@@ -1,4 +1,4 @@
-# Compila o app de iPhone num Mac do GitHub, sem depender do Xcode local.
+# Compila o app de iPhone num Mac do GitHub, sem depender de um Xcode local.
 #
 # - Em cada push que mexe no app de iPhone: só confere que compila (sem assinar).
 # - Para ENVIAR ao App Store Connect / TestFlight: rode manualmente (Actions ›
