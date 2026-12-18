@@ -48,7 +48,9 @@ export function createApp() {
     crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
   }))
   // Solo los orígenes configurados pueden llamar a la API desde un navegador.
-  app.use(cors({ origin: config.corsOrigins.length ? config.corsOrigins : false }))
+  // maxAge: el app de iPhone llama desde capacitor://localhost; sin esto repite la consulta previa (OPTIONS)
+  // en casi cada petición. 600 s es el tope que respeta Safari.
+  app.use(cors({ origin: config.corsOrigins.length ? config.corsOrigins : false, maxAge: 600 }))
   // Solo la subida de comprobantes acepta cuerpos grandes; el resto de la API queda en 100 kb.
   app.use('/api/orders/:id/proof', express.json({ limit: '11mb' }))
   app.use(express.json({ limit: '100kb' }))
