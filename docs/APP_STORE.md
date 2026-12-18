@@ -123,6 +123,14 @@ Dados usados em https://appstoreconnect.apple.com › Apps › **+** › Novo ap
 
 ## 8. Enviar
 
+**Sem Mac (o caminho usado em 18/12/2026):** o fluxo `.github/workflows/ios.yml` compila, assina e envia o app num Mac do GitHub.
+- Para enviar um build: inclua `[ios-release]` na mensagem de um commit que mexa em `ios/` ou no fluxo, ou rode em GitHub › Actions › iOS › Run workflow.
+- O número do build é o número da execução do fluxo, então sobe sozinho.
+- Precisa do segredo `ASC_KEY_P8` no repositório (arquivo `.p8` da chave da API do App Store Connect, acesso Admin).
+- `node scripts/asc-check.mjs` roda antes de assinar e diz se a chave está errada.
+
+**Com Mac e Xcode:**
+
 1. No Xcode, escolha o destino **Any iOS Device (arm64)**.
 2. Menu **Product › Archive**. Quando terminar, clique em **Distribute App › App Store Connect › Upload**.
 3. Em 10 a 30 minutos, a versão aparece no App Store Connect, na aba **TestFlight**.
