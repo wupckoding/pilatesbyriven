@@ -21,7 +21,7 @@ test.describe('Acceso', () => {
 
     // El aviso de privacidad se puede leer antes de aceptar.
     await page.getByRole('button', { name: 'aviso de privacidad' }).click()
-    await expect(page.getByRole('dialog')).toContainText('pendiente de revisión legal')
+    await expect(page.getByRole('dialog')).toContainText('Ley 8968 de Costa Rica')
     await page.getByRole('button', { name: 'Cerrar' }).click()
     await expect(page.getByRole('dialog')).toHaveCount(0)
 

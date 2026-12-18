@@ -266,7 +266,7 @@ export default function IntakeForm({ info, assisted = false, onSubmit, onExit, e
             <Field label={assisted ? 'Nombre completo de la clienta, como firma' : 'Escribe tu nombre completo como firma'} error={error?.data?.field?.startsWith('consent') ? error.message : undefined}>
               <Input value={signature} onChange={(e) => setSignature(e.target.value)} placeholder={info.personal?.fullName || ''} autoComplete="off" maxLength={120} />
             </Field>
-            <p className="text-[13px] text-ink-3">Se guardará la fecha, la hora y la versión del texto aceptado ({info.consentVersion}).</p>
+            <p className="text-[13px] text-ink-3">Se guardará la fecha, la hora y la versión del texto aceptado.</p>
             {error && !error.data?.field?.startsWith('consent') && <p className="rounded-2xl bg-terracotta-soft px-4 py-3 text-sm font-medium text-terracotta" role="alert">{error.message}</p>}
           </>
         )}

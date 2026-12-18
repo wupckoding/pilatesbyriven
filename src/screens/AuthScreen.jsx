@@ -19,9 +19,6 @@ const MODES = [
 export function PrivacyNotice() {
   return (
     <div className="space-y-4 text-sm leading-relaxed text-ink-2">
-      <p className="rounded-2xl bg-honey-soft px-4 py-3 font-medium text-honey">
-        Borrador: el texto definitivo está pendiente de revisión legal antes de publicar.
-      </p>
       <p>
         Pilates by Riven usa tus datos de contacto (nombre, correo y WhatsApp) para gestionar tu cuenta,
         tus reservas y la comunicación sobre tus clases.
