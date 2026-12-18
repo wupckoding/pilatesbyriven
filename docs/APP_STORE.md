@@ -50,7 +50,7 @@ Inscrição em https://developer.apple.com/programs/enroll. Custa US$99 por ano;
 ## 3. No Xcode
 
 1. No painel da esquerda, clique em **App** (ícone azul) › alvo **App** › aba **Signing & Capabilities**.
-2. Em **Team**, escolha a conta do item 1. "Automatically manage signing" fica marcado.
+2. Em **Team**, já vem a equipe `6NZM6L7Z4Z`, gravada no projeto. Se o Xcode pedir, entre com a Conta Apple em Xcode › Settings › Accounts. "Automatically manage signing" fica marcado.
 3. Confira se aparece a capacidade **Sign in with Apple**. Ela já vem do arquivo `App.entitlements`; se não aparecer, adicione com "+ Capability".
 4. Escolha um simulador de iPhone e clique em ▶ para testar. Para testar no seu iPhone, conecte o cabo e escolha o aparelho.
 
@@ -86,7 +86,9 @@ bash deploy/publish.sh pilates-vps
 
 ## 7. App Store Connect (cadastro do app)
 
-Em https://appstoreconnect.apple.com › Apps › **+** › Novo app:
+**Feito em 18/12/2026:** o Bundle ID está registrado com Sign in with Apple e o app existe no App Store Connect (ID Apple 6849247770), com textos, capturas, categoria e URLs de suporte e privacidade. Faltam: preço, países, classificação etária, questionário de privacidade e notas para a revisão.
+
+Dados usados em https://appstoreconnect.apple.com › Apps › **+** › Novo app:
 - Plataforma: iOS
 - Nome: **Pilates by Riven**
 - Idioma principal: espanhol (México ou Espanha)
@@ -112,7 +114,7 @@ Em https://appstoreconnect.apple.com › Apps › **+** › Novo app:
 | Histórico de compras | Pacotes e pagamentos |
 | ID do usuário | Conta |
 
-**Capturas de tela:** a Apple exige as do iPhone 6,9" (1320 × 2868). Elas ficam em `docs/app-store/`.
+**Capturas de tela:** desde dezembro de 2026 a Apple exige as do "iPhone com Dynamic Island (tela média)", 1206 × 2622. Elas ficam em `docs/app-store/iphone-6.3/`; as de 1320 × 2868 continuam em `docs/app-store/`.
 
 **Notas para a revisão.** A Apple precisa entrar no app:
 - Crie no app publicado uma conta de clienta só para a revisão, com e-mail e senha.
