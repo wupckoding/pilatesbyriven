@@ -3,8 +3,9 @@
 # - Em cada push que mexe no app de iPhone: só confere que compila (sem assinar).
 # - Para ENVIAR ao App Store Connect / TestFlight: rode manualmente (Actions ›
 #   iOS › Run workflow, com "enviar" marcado) ou inclua [ios-release] na
-#   mensagem do commit. Precisa dos três segredos do repositório:
-#     ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8  (chave da API do App Store Connect, acesso Admin)
+#   mensagem do commit. Precisa do segredo ASC_KEY_P8 no repositório: o conteúdo
+#   do arquivo .p8 da chave da API do App Store Connect (acesso Admin). O ID da
+#   chave e o Issuer ID não são secretos e ficam aqui no arquivo.
 name: iOS
 
 on:
@@ -65,11 +66,11 @@ jobs:
         if: env.ENVIAR == 'true'
         env:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_ID: VA7K6794M4
+          ASC_ISSUER_ID: 61bfeca1-cd81-490e-97bc-b4ec07e0dde1
         run: |
           if [ -z "$ASC_KEY_P8" ] || [ -z "$ASC_KEY_ID" ] || [ -z "$ASC_ISSUER_ID" ]; then
-            echo "::error::Faltam os segredos ASC_KEY_ID, ASC_ISSUER_ID e ASC_KEY_P8 no repositório."
+            echo "::error::Falta o segredo ASC_KEY_P8 no repositório."
             exit 1
           fi
           mkdir -p "$RUNNER_TEMP/keys"
@@ -80,8 +81,8 @@ jobs:
       - name: Arquivar (assinatura automática)
         if: env.ENVIAR == 'true'
         env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_ID: VA7K6794M4
+          ASC_ISSUER_ID: 61bfeca1-cd81-490e-97bc-b4ec07e0dde1
         run: |
           set -o pipefail
           xcodebuild -project ios/App/App.xcodeproj -scheme App \
@@ -97,8 +98,8 @@ jobs:
       - name: Enviar ao App Store Connect
         if: env.ENVIAR == 'true'
         env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_ID: VA7K6794M4
+          ASC_ISSUER_ID: 61bfeca1-cd81-490e-97bc-b4ec07e0dde1
         run: |
           set -o pipefail
           xcodebuild -exportArchive \
