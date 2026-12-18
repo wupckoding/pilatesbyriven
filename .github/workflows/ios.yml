@@ -20,6 +20,7 @@ on:
       - 'ios/**'
       - '.github/workflows/ios.yml'
       - 'capacitor.config.json'
+      - 'scripts/asc-check.mjs'
 
 permissions:
   contents: read
@@ -74,6 +75,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/keys"
           printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/keys/AuthKey.p8"
           chmod 600 "$RUNNER_TEMP/keys/AuthKey.p8"
+          node scripts/asc-check.mjs "$RUNNER_TEMP/keys/AuthKey.p8"
 
       - name: Arquivar (assinatura automática)
         if: env.ENVIAR == 'true'
